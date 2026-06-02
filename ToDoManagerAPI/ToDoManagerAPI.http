@@ -1,0 +1,91 @@
+@baseUrl = http://localhost:5202
+@username = testuserperson@whatever.com
+@password = thisIsAPassword123!
+
+@usernameAnotherUser = someoneelse@whatever.com
+@passwordAnotherUser = Horsebatterystaple1!
+
+# @name allUsers
+GET {{baseUrl}}/api/dev/users
+
+###
+
+# @name allToDos
+GET {{baseUrl}}/api/dev/todos
+
+###
+
+# @name register
+POST {{baseUrl}}/register
+Content-Type: application/json
+
+{
+    "Email": "{{username}}",
+    "Password": "{{password}}"
+}
+###
+# @name login
+POST {{baseUrl}}/login
+Content-Type: application/json
+
+{
+    "Email": "{{username}}",
+    "Password": "{{password}}"
+}
+
+###
+# @name getForUser
+@authToken = {{login.response.body.$.accessToken}}
+
+GET {{baseUrl}}/api/todos
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+###
+# @name loginAnotherUser
+POST {{baseUrl}}/login
+Content-Type: application/json
+
+{
+    "Email": "{{usernameAnotherUser}}",
+    "Password": "{{passwordAnotherUser}}"
+}
+
+###
+@name create
+@authToken = {{login.response.body.$.accessToken}}
+
+GET {{baseUrl}}/api/todos
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+###
+# @name crossUserGetTest
+@authTokenAnotherUser = {{loginAnotherUser.response.body.$.accessToken}}
+
+GET {{baseUrl}}/api/todos
+Authorization: Bearer {{authTokenAnotherUser}}
+Accept: application/json
+
+###
+# @name update
+@authToken = {{loginAnotherUser.response.body.$.accessToken}}
+
+PUT {{baseUrl}}/api/todos
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+{
+    "id": 3,
+    "title": "eat lunch",
+    "dueDateUTC": null,
+    "description": "aaaaaaa",
+    "completionStatus": true
+  }
+
+###
+# @name delete
+@authToken = {{login.response.body.$.accessToken}}
+
+DELETE {{baseUrl}}/api/todo?todoid=1
+Authorization: Bearer {{authToken}}

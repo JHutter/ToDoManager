@@ -1,0 +1,87 @@
+#Project Overview
+
+ToDo Manager is a .net API with Vue 3.5 on the front end. It allows user creation, user login, and CRUD of to do items.
+
+#Getting Started
+
+## Prerequisites
+
+- .NET10.0
+- npm
+- node ^20.19.0
+- Visual Studio 2026
+
+##Installation and Setup
+
+- Clone the project to your local and open with VS 2026
+- In powershell or the VS Package Manager Console, navigate to ToDoManager\ToDoManagerAPI and run the command "dotnet ef database update" to create the SQLite database.
+- In VS, select Start Without Debugging to start the API. It should now be running at localhost:5202, as in launchSettings.json
+- Go to ToDoManager\to-do-app in your terminal and run "npm install" to install needed dependencies (axios, dayjs, pinia, vue, vue-router)
+- Once npm has installed dependencies, run "npm run build && npm run dev" to build to-do-app and deploy it to dev. Since it's a vite project, the default port will be 5173, but can be changed by running npm build dev with "-- --port" and the desired port number
+- To access the frontend, go to the url indicated when running npm run dev, localhost:port, which will be localhost:5173 per vite's defaults
+
+#Features Implemented
+
+- User creation by providing email address and password (password requirements noted in IdentityOptions section of appsettings.json). Email used as username, as a project of this scale doesn't need to support user email change.
+- User login using bearer tokens, user logout (see note in Authentication section about the approach used here)
+- Display of to do items for the given user: status, title, due date, description
+- create, update, delete to do items
+
+#Architecture
+
+- Hybrid approach between minimal api and controllers. Dev only endpoints of /dev/users and /dev/todos exposed in minimal api.
+- Interactions with dbContext isolated to services (ToDoService and ToDoItemValidationService).
+- Frontend uses vue with stores (pinia), vue-router for redirection, and axios for api requests. Auth store handles login, registration, and logout. To do store handles to do item logic. Axios interceptors append the bearer token to requests. To do item due dates are store in UTC in the database, and translated to user local time in the front end, and vice versa when the app is preparing to send a new or updated to do item to the API.
+
+#Testing
+
+- Unit testing using xUnit. Testing focuses on prevention of cross-user access validation of to do item fields (title not empty, description not over character limit, if create then due date not past, etc). For example, tests created a to do item for one user, then attempted to update or delete that to do item.
+
+- Integration testing done using postman as well as manual requests in ToDoManagerAPI.http
+
+#Limitations, Tradeoffs, and Future Improvements
+
+- Given time constraints, I did not focus on environment specific setup. For example, I defined the DevEnvironmentAllowFrontEnd CORS policy to allow the frontend to send requests with auth headers to the API, but I didn't define a corresponding non-dev env policy. Similarlys, I didn't set up separate dev env appsettings.json for the API or .env for the vue projtect.
+
+- Currently, cross-user to do item access protections happen manually via calls to the validation service. With more time, I would prefer to move that validation to middleware, added as an attribute to applicable controller actions. This would also require some refactoring of the controller arguments.
+
+- To do item IDs use db generated ints as PKs for convenience during development and testing, but my general preference for production systems to to use guids whenever possible to reduce collision risk.
+
+- Regarding testing, with a more fleshed out project, I would also move integration testing to xUnit for increased convenience.
+
+- API endpoints were kept simple (GET all to dos, POST a new to do, PUT an updated to do, and DELETE a to do) for the sake of the assignment and keeping it simple.
+
+- I used this project as an opportunity to learn and use Vue, and as a result of that and time tradeoffs, the DashboardView contains logic that should be refactored. In a future iteration, I would extract common functionality into shared methods and move appropriate more logic into the ToDo store for better separation of concerns, and I would also clean up the multiple to do item interfaces in the to do store. I would also have liked to add more graceful validation in the UI, for example, showing error messages for to do item description length or due date validation for to do item creation. 
+
+- CSS styling was not an aspect I spent time on for the scope of this project.
+
+- Due to time, I did not split my commits up as I normally would to separate them logically and make them easier to review in PRs.
+
+#Authentication
+
+- Used AddIdentityApiEndpoints to not need to manually add /login, /register, etc, along with UserManager<APIUser>. This means validation of duplicate usernames is already baked in. At this point, email used as username. Bearer tokens are used, with authentication middleware and protected endpoints. Given the scope of the project, on the front end, auth was handled by saving the token in localStorage, which is less secure than the server adding the token as a cookie. 
+
+- AddIdentityApiEndpoints don't include a logout endpoint. Currently, the fronend logout functionality only removes the bearer token. Tokens are set to expire after 30 minutes. For increased security, a logout endpoint with logic to blacklist tokens could be added, but this would add overhead, as protected endpoint requests would need to compare the bearer token to the token blacklist.
+
+- For protected endpoints, user info was retrieved using the UserManager. This would automatically make sure that create requests used the correct userid. Requests to get all to do items for a user used the User retrieved by the UserManager to filter the to do items retrieved. Update and delete requests validated the to do item's userid against the authenticated request's userid, and also confirmed that to do item updates made no changes to the to do item's userid.
+
+#API Documentation
+
+GET /api/ToDos
+Retrieves all to-do items for the authenticated user
+Requires authentication
+
+POST /api/ToDos
+Creates a new to-do item
+Requires authentication
+Body: ToDoItemViewModel
+
+PUT /api/ToDos
+Updates an existing to-do item
+Requires authentication
+Body: ToDoItemViewModel
+
+DELETE /api/ToDos
+Deletes a to-do item by ID
+Requires authentication
+Query parameter: toDoId (int)

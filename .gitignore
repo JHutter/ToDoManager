@@ -1,0 +1,8 @@
+*.bin
+*.vsidx
+*.cache
+/src/ToDoManagerAPI/obj/Debug/net10.0
+net10.0
+*.v2
+*.suo
+/ToDoManagerAPI/ToDoManagerAPI.csproj.user
